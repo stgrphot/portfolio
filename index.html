@@ -585,7 +585,7 @@
       object-fit: fill;
       border-top-left-radius: 0;
       border-bottom-left-radius: 0;
-      box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.85), -2px 0 8px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.85);
     }
     #lightbox-flip-stage.is-magazine-spread.is-back-cover #lightbox-img {
       width: 50%;
@@ -593,53 +593,18 @@
       object-fit: fill;
       border-top-right-radius: 0;
       border-bottom-right-radius: 0;
-      box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.85), 2px 0 8px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.85);
     }
 
-    /* Central Magazine Book-Spine Gutter Shadow (Synchronized with Cover Opening) */
+    /* Central Magazine Book-Spine Gutter Shadow (Removed) */
     #magazine-spine-gutter {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 50%;
-      width: 54px;
-      margin-left: -27px;
-      z-index: 3;
-      pointer-events: none;
-      opacity: 0;
-      background: linear-gradient(
-        to right,
-        transparent 0%,
-        rgba(0, 0, 0, 0.08) 22%,
-        rgba(0, 0, 0, 0.45) 47%,
-        rgba(0, 0, 0, 0.72) 50%,
-        rgba(255, 255, 255, 0.14) 52%,
-        rgba(0, 0, 0, 0.35) 56%,
-        rgba(0, 0, 0, 0.06) 80%,
-        transparent 100%
-      );
-      transition: opacity 0.25s ease;
+      display: none !important;
     }
-    #magazine-spine-gutter.is-visible {
-      opacity: 1;
-    }
-    #magazine-spine-gutter.spine-fade-in {
-      animation: spineRevealIn 0.68s cubic-bezier(0.28, 0.1, 0.22, 1) forwards;
-    }
+    #magazine-spine-gutter.is-visible,
+    #magazine-spine-gutter.spine-fade-in,
     #magazine-spine-gutter.spine-fade-out {
-      animation: spineRevealOut 0.68s cubic-bezier(0.28, 0.1, 0.22, 1) forwards;
-    }
-    @keyframes spineRevealIn {
-      0%   { opacity: 0; }
-      25%  { opacity: 0.15; }
-      65%  { opacity: 0.85; }
-      100% { opacity: 1; }
-    }
-    @keyframes spineRevealOut {
-      0%   { opacity: 1; }
-      35%  { opacity: 0.85; }
-      75%  { opacity: 0.15; }
-      100% { opacity: 0; }
+      display: none !important;
+      opacity: 0;
     }
 
     /* 3D Magazine Page-Flip Overlay Container */
