@@ -565,7 +565,7 @@
       position: relative;
       z-index: 1;
       display: block;
-      transition: opacity 0.18s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
     }
@@ -3678,11 +3678,17 @@
           clearTimeout(flipFallbackTimer);
           flipFallbackTimer = null;
         }
+        lightboxImg.style.transition = 'none';
+        lightboxImg.style.opacity = '1';
+        void lightboxImg.offsetWidth;
         if (magazineFlipOverlay) {
           magazineFlipOverlay.classList.remove('is-flipping');
           magazineFlipOverlay.innerHTML = '';
         }
-        lightboxImg.style.opacity = '';
+        requestAnimationFrame(() => {
+          lightboxImg.style.transition = '';
+          lightboxImg.style.opacity = '';
+        });
         isFlipAnimating = false;
       }
 
@@ -3767,21 +3773,54 @@
           `;
         }
 
-        lightboxImg.src = newSrc;
+        lightboxImg.style.transition = 'none';
         lightboxImg.style.opacity = '0';
+        lightboxImg.src = newSrc;
         applyCoverPositionClasses(nextIdx, totalPages, true);
         magazineFlipOverlay.classList.add('is-flipping');
 
+        // Bild vorab dekodieren und unter dem Overlay vollständig sichtbar bereitstellen
+        const revealUnderlayImage = () => {
+          if (!isFlipAnimating) return;
+          lightboxImg.style.transition = 'none';
+          lightboxImg.style.opacity = '1';
+        };
+
+        if (typeof lightboxImg.decode === 'function') {
+          lightboxImg.decode().then(revealUnderlayImage).catch(revealUnderlayImage);
+        } else {
+          revealUnderlayImage();
+        }
+
         const leaf = magazineFlipOverlay.querySelector('.mag-turning-leaf');
-        const completeStep = () => {
-          finishActiveFlip();
-          applyCoverPositionClasses(nextIdx, totalPages, true);
+        let isCompleted = false;
+
+        const finalizeTransition = () => {
+          if (isCompleted) return;
+          isCompleted = true;
+          revealUnderlayImage();
+          requestAnimationFrame(() => {
+            finishActiveFlip();
+            applyCoverPositionClasses(nextIdx, totalPages, true);
+          });
+        };
+
+        const completeStep = (e) => {
+          if (e && e.target !== leaf) return;
+          if (leaf) {
+            leaf.removeEventListener('animationend', completeStep);
+          }
+          if (typeof lightboxImg.decode === 'function') {
+            lightboxImg.decode().then(finalizeTransition).catch(finalizeTransition);
+          } else {
+            finalizeTransition();
+          }
         };
 
         if (leaf) {
-          leaf.addEventListener('animationend', completeStep, { once: true });
+          leaf.addEventListener('animationend', completeStep);
         }
-        flipFallbackTimer = setTimeout(completeStep, 740);
+        flipFallbackTimer = setTimeout(finalizeTransition, 740);
       }
 
       // Lightbox Operations
