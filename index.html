@@ -542,6 +542,9 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      box-sizing: border-box;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 0.5rem;
       perspective: 2200px;
       transform-style: preserve-3d;
     }
@@ -552,6 +555,7 @@
       width: auto;
       max-width: 94vw;
       max-height: 68vh;
+      border-color: transparent;
     }
     @media (min-width: 640px) {
       #lightbox-flip-stage.is-magazine-spread {
@@ -3021,7 +3025,7 @@
         <img id="lightbox-img"
              src=""
              alt="Portfolio Großansicht"
-             class="max-w-full max-h-[70vh] sm:max-h-[78vh] object-contain rounded-lg shadow-2xl border border-white/10">
+             class="max-w-full max-h-[70vh] sm:max-h-[78vh] object-contain rounded-lg shadow-2xl">
         <!-- Realistic Central Book-Spine Gutter Shadow -->
         <div id="magazine-spine-gutter"></div>
         <!-- 3D Double-Spread Turning Leaf Overlay -->
@@ -3639,6 +3643,7 @@
       const magazineSpineGutter = document.getElementById('magazine-spine-gutter');
       let isFlipAnimating = false;
       let flipFallbackTimer = null;
+      let lockedSpreadAspect = null;
 
       function resolveImageUrl(path) {
         if (!path) return '';
@@ -3646,12 +3651,42 @@
         return GITHUB_RAW_BASE + path;
       }
 
+      function applyEvenPixelSpreadDimensions() {
+        if (!flipStage || !flipStage.classList.contains('is-magazine-spread')) return;
+        const aspect = lockedSpreadAspect || 1.41421;
+        const isDesktop = window.innerWidth >= 640;
+        const maxWidth = window.innerWidth * (isDesktop ? 0.86 : 0.94);
+        const maxHeight = window.innerHeight * (isDesktop ? 0.76 : 0.68);
+
+        let targetHeight = Math.min(maxHeight, maxWidth / aspect);
+        let targetWidth = targetHeight * aspect;
+
+        if (targetWidth > maxWidth) {
+          targetWidth = maxWidth;
+          targetHeight = targetWidth / aspect;
+        }
+
+        const evenWidth = Math.max(2, Math.floor(targetWidth / 2) * 2);
+        const evenHeight = Math.max(2, Math.floor(targetHeight / 2) * 2);
+
+        flipStage.style.width = `${evenWidth}px`;
+        flipStage.style.height = `${evenHeight}px`;
+      }
+
+      window.addEventListener('resize', () => {
+        if (flipStage && flipStage.classList.contains('is-magazine-spread')) {
+          applyEvenPixelSpreadDimensions();
+        }
+      }, { passive: true });
+
       function syncSpreadStageAspect(spreadUrl) {
         if (!flipStage || !spreadUrl) return;
         const probe = new Image();
         probe.onload = () => {
-          if (probe.naturalWidth > 0 && probe.naturalHeight > 0) {
-            flipStage.style.setProperty('--spread-aspect', (probe.naturalWidth / probe.naturalHeight).toFixed(5));
+          if (probe.naturalWidth > 0 && probe.naturalHeight > 0 && lockedSpreadAspect === null) {
+            lockedSpreadAspect = probe.naturalWidth / probe.naturalHeight;
+            flipStage.style.setProperty('--spread-aspect', lockedSpreadAspect.toFixed(5));
+            applyEvenPixelSpreadDimensions();
           }
         };
         probe.src = resolveImageUrl(spreadUrl);
@@ -3884,9 +3919,13 @@
 
         const isMultiPageSpread = currentItemPages.length > 1;
         if (flipStage) {
+          lockedSpreadAspect = null;
+          flipStage.style.width = '';
+          flipStage.style.height = '';
           flipStage.classList.toggle('is-magazine-spread', isMultiPageSpread);
           if (isMultiPageSpread) {
             const refSpread = currentItemPages.length > 2 ? currentItemPages[1] : currentItemPages[0];
+            applyEvenPixelSpreadDimensions();
             syncSpreadStageAspect(refSpread);
           } else {
             flipStage.style.removeProperty('--spread-aspect');
