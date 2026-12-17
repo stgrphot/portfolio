@@ -3144,6 +3144,10 @@
         }
       });
 
+      // State frühzeitig deklarieren, damit markAsLoaded() sicher darauf zugreifen kann
+      let currentFilter = 'home';
+      let currentFilteredItems = [];
+
       // Skeleton Loader Logik für Galerie-Bilder
       document.querySelectorAll('.gallery-item').forEach((item, index) => {
         const img = item.querySelector('img');
@@ -3261,8 +3265,6 @@
       const lightboxPageIndicator = document.getElementById('lightbox-page-indicator');
       const lightboxPdfLink = document.getElementById('lightbox-pdf-link');
 
-      let currentFilter = 'home';
-      let currentFilteredItems = [];
       let currentLightboxIndex = 0;
       let currentItemPages = [];
       let currentPageIndex = 0;
