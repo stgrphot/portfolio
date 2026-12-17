@@ -524,6 +524,66 @@
       right: 0;
     }
 
+    /* ── Cool Skeleton Loader (Shimmer) ── */
+    @keyframes skeletonShimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    .gallery-item > div:first-child {
+      position: relative;
+      background-color: #121318;
+      overflow: hidden;
+    }
+    body.light-mode .gallery-item > div:first-child {
+      background-color: #e4e4e7;
+    }
+
+    /* Feste Skeleton-Seitenverhältnisse (16:9 oder 9:16) während des Ladens */
+    .portfolio-grid.category-grid .gallery-item.is-loading[data-skeleton-ratio="16/9"] > div:first-child {
+      aspect-ratio: 16 / 9;
+    }
+    .portfolio-grid.category-grid .gallery-item.is-loading[data-skeleton-ratio="9/16"] > div:first-child {
+      aspect-ratio: 9 / 16;
+    }
+
+    /* Schimmer-Overlay solange das Bild lädt */
+    .gallery-item.is-loading > div:first-child::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.04) 25%,
+        rgba(255, 255, 255, 0.12) 50%,
+        rgba(255, 255, 255, 0.04) 75%,
+        transparent 100%
+      );
+      animation: skeletonShimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    body.light-mode .gallery-item.is-loading > div:first-child::after {
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.25) 25%,
+        rgba(255, 255, 255, 0.65) 50%,
+        rgba(255, 255, 255, 0.25) 75%,
+        transparent 100%
+      );
+    }
+
+    /* Sanftes Einblenden der Bilder nach dem Laden */
+    .gallery-item img {
+      opacity: 0;
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .gallery-item img.is-loaded {
+      opacity: 1;
+    }
+
     /* Smooth filter hiding and staggered reveal */
     .gallery-item.hidden-item {
       display: none !important;
@@ -3080,6 +3140,35 @@
         if (rawSrc && !rawSrc.startsWith('http') && !rawSrc.startsWith('data:')) {
           img.addEventListener('error', function handleImgFallback() {
             this.src = GITHUB_RAW_BASE + rawSrc;
+          }, { once: true });
+        }
+      });
+
+      // Skeleton Loader Logik für Galerie-Bilder
+      document.querySelectorAll('.gallery-item').forEach((item, index) => {
+        const img = item.querySelector('img');
+        if (!img) return;
+
+        // Automatisch abwechselnd 16:9 oder 9:16 als Skeleton-Seitenverhältnis setzen
+        const ratio = (index % 2 === 0) ? '16/9' : '9/16';
+        item.setAttribute('data-skeleton-ratio', ratio);
+
+        const markAsLoaded = () => {
+          img.classList.add('is-loaded');
+          item.classList.remove('is-loading');
+          if (typeof layoutCategoryMasonry === 'function' && currentFilter !== 'home') {
+            layoutCategoryMasonry(currentFilteredItems);
+          }
+        };
+
+        if (img.complete && img.naturalWidth > 0) {
+          markAsLoaded();
+        } else {
+          item.classList.add('is-loading');
+          img.addEventListener('load', markAsLoaded, { once: true });
+          img.addEventListener('error', () => {
+            item.classList.remove('is-loading');
+            img.classList.add('is-loaded');
           }, { once: true });
         }
       });
